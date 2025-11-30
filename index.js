@@ -67,7 +67,7 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-// Swagger (пізніше додаси swagger.json, але цей код хай буде)
+// Swagger 
 let swaggerDoc = {};
 try {
   swaggerDoc = require('./swagger.json');
@@ -76,7 +76,7 @@ try {
 }
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
 
-// ----------  POST /register ----------
+//  POST /register 
 app.post('/register', upload.single('photo'), (req, res) => {
   const { inventory_name, description } = req.body;
 
@@ -114,7 +114,28 @@ app.all('/register', (req, res, next) => {
   res.status(405).json({ error: 'Method not allowed' });
 });
 
-// (інші ендпоінти додамо пізніше)
+
+// ---------- GET /inventory ----------
+app.get('/inventory', (req, res) => {
+  const items = loadInventory();
+  const hostUrl = `${req.protocol}://${req.get('host')}`;
+
+  const result = items.map(item => ({
+    id: item.id,
+    inventory_name: item.inventory_name,
+    description: item.description,
+    photo: item.photo ? `${hostUrl}/inventory/${item.id}/photo` : null
+  }));
+
+  res.status(200).json(result);
+});
+
+// інші методи на /inventory → 405
+app.all('/inventory', (req, res, next) => {
+  if (req.method === 'GET') return next();
+  res.status(405).json({ error: 'Method not allowed' });
+});
+
 
 // 404 за замовчуванням
 app.use((req, res) => {
