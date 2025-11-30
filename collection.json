@@ -1,0 +1,142 @@
+{
+	"info": {
+		"_postman_id": "695de57c-ae33-4167-b0ee-5042956e9b0e",
+		"name": "Inventory Service",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "50462389",
+		"_collection_link": "https://dibulhakova-9374481.postman.co/workspace/Diana's-Workspace~9d698060-3894-423e-8464-612a5ac56fe5/collection/50462389-695de57c-ae33-4167-b0ee-5042956e9b0e?action=share&source=collection_link&creator=50462389"
+	},
+	"item": [
+		{
+			"name": "POST register",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "inventory_name",
+							"value": "Laptop",
+							"type": "text"
+						},
+						{
+							"key": "description",
+							"value": "My personal laptop",
+							"type": "text"
+						},
+						{
+							"key": "photo",
+							"type": "file",
+							"src": "/Users/user/backend-course-2025-6/cache/photos/cat_img.png"
+						}
+					]
+				},
+				"url": {
+					"raw": "http://127.0.0.1:3000/register",
+					"protocol": "http",
+					"host": [
+						"127",
+						"0",
+						"0",
+						"1"
+					],
+					"port": "3000",
+					"path": [
+						"register"
+					],
+					"query": [
+						{
+							"key": "",
+							"value": "",
+							"disabled": true
+						},
+						{
+							"key": "",
+							"value": "",
+							"disabled": true
+						},
+						{
+							"key": "",
+							"value": "",
+							"disabled": true
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET inventory",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": "http://127.0.0.1:3000/inventory"
+			},
+			"response": []
+		},
+		{
+			"name": "GET /inventory/:id",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": "http://127.0.0.1:3000/inventory/mim6uq7qimpbfp"
+			},
+			"response": []
+		},
+		{
+			"name": "PUT /inventory/:id",
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"inventory_name\": \"Cat\",\n  \"description\": \"Cute cat\"\n}\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://127.0.0.1:3000/inventory/mim6uq7qimpbfp"
+			},
+			"response": []
+		},
+		{
+			"name": "DELETE /inventory/:id",
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": "http://127.0.0.1:3000/inventory/mim6uq7qimpbfp"
+			},
+			"response": []
+		},
+		{
+			"name": "PUT /inventory/:id/photo",
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "photo",
+							"type": "file",
+							"src": "/Users/user/backend-course-2025-6/cache/photos/cat2.png"
+						}
+					]
+				},
+				"url": "http://127.0.0.1:3000/inventory/mim6uq7qimpbfp/photo"
+			},
+			"response": []
+		},
+		{
+			"name": "POST /search",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		}
+	]
+}
