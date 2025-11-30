@@ -230,12 +230,89 @@ app.get('/inventory/:id/photo', (req, res) => {
 
 
 
+//  PUT /inventory/:id/photo 
+app.put('/inventory/:id/photo', upload.single('photo'), (req, res) => {
+  const { id } = req.params;
+  const { items, item } = findItem(id);
+
+  if (!item) {
+    return res.status(404).json({ error: 'Item not found' });
+  }
+
+  // нове фото обов'язкове
+  if (!req.file) {
+    return res.status(400).json({ error: 'Photo file is required' });
+  }
+
+  // видалити старе фото, якщо воно було
+  if (item.photo) {
+    const oldPath = path.join(PHOTOS_DIR, item.photo);
+    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+  }
+
+  // оновлюємо запис
+  item.photo = req.file.filename;
+  saveInventory(items);
+
+  const hostUrl = `${req.protocol}://${req.get('host')}`;
+  const photoUrl = `${hostUrl}/inventory/${id}/photo`;
+
+  res.status(200).json({
+    message: 'Photo updated',
+    photo: photoUrl
+  });
+});
+
+
+// POST /search 
+app.post('/search', (req, res) => {
+  const { id, has_photo } = req.body;
+  const { item } = findItem(id);
+
+  if (!item) {
+    return res.status(404).send('Item not found');
+  }
+
+  let text = `ID: ${item.id}\nName: ${item.inventory_name}\nDescription: ${item.description}`;
+
+  if (has_photo) {
+    const hostUrl = `${req.protocol}://${req.get('host')}`;
+    const photoUrl = item.photo ? `${hostUrl}/inventory/${item.id}/photo` : 'no photo';
+    text += `\nPhoto: ${photoUrl}`;
+  }
+
+  res.status(200).type('text/plain').send(text);
+});
+
+// інші методи на /search → 405
+app.all('/search', (req, res, next) => {
+  if (req.method === 'POST') return next();
+  res.status(405).json({ error: 'Method not allowed' });
+});
+
+
+
+
+
+
+// інші методи → 405
+app.all('/inventory/:id/photo', (req, res, next) => {
+  if (['GET', 'PUT'].includes(req.method)) return next();
+  res.status(405).json({ error: 'Method not allowed' });
+});
+
+
+
+
+
+
+
 // 404 за замовчуванням
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-// ---------- HTTP-сервер ----------
+//  HTTP-сервер 
 const server = http.createServer(app);
 
 server.listen(port, host, () => {
