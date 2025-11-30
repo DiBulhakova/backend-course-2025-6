@@ -205,6 +205,31 @@ app.all('/inventory/:id', (req, res, next) => {
 });
 
 
+
+//  GET /inventory/:id/photo 
+app.get('/inventory/:id/photo', (req, res) => {
+  const { id } = req.params;
+  const { item } = findItem(id);
+
+  if (!item) {
+    return res.status(404).json({ error: 'Item not found' });
+  }
+
+  if (!item.photo) {
+    return res.status(404).json({ error: 'Photo not found' });
+  }
+
+  const photoPath = path.join(PHOTOS_DIR, item.photo);
+
+  if (!fs.existsSync(photoPath)) {
+    return res.status(404).json({ error: 'Photo file missing' });
+  }
+
+  res.sendFile(photoPath);
+});
+
+
+
 // 404 за замовчуванням
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
