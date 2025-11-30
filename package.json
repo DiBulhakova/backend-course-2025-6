@@ -16,5 +16,8 @@
   "bugs": {
     "url": "https://github.com/DiBulhakova/backend-course-2025-6/issues"
   },
-  "homepage": "https://github.com/DiBulhakova/backend-course-2025-6#readme"
+  "homepage": "https://github.com/DiBulhakova/backend-course-2025-6#readme",
+  "dependencies": {
+    "commander": "^14.0.2"
+  }
 }
