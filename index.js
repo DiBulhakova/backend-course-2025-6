@@ -1,6 +1,14 @@
-// main file
-//Приймати аргументи --host, --port, --cache
+'use strict';
+
 const { Command } = require('commander');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const express = require('express');
+const multer = require('multer');
+const swaggerUi = require('swagger-ui-express');
+
+// ---------- CLI аргументи ----------
 const program = new Command();
 
 program
@@ -11,25 +19,112 @@ program
 program.parse(process.argv);
 const { host, port, cache } = program.opts();
 
-
-//Створити директорію кешу
-const fs = require('fs');
-const path = require('path');
-
 const CACHE_DIR = path.resolve(cache);
 if (!fs.existsSync(CACHE_DIR)) {
   fs.mkdirSync(CACHE_DIR, { recursive: true });
 }
 
+const DATA_FILE = path.join(CACHE_DIR, 'inventory.json');
+const PHOTOS_DIR = path.join(CACHE_DIR, 'photos');
+if (!fs.existsSync(PHOTOS_DIR)) {
+  fs.mkdirSync(PHOTOS_DIR, { recursive: true });
+}
 
+// ---------- "база" у файлі ----------
+function loadInventory() {
+  if (!fs.existsSync(DATA_FILE)) return [];
+  const raw = fs.readFileSync(DATA_FILE, 'utf-8');
+  try { return JSON.parse(raw); } catch { return []; }
+}
 
-//Запустити веб-сервер через модуль http
-const http = require('http');
-const express = require('express');
+function saveInventory(items) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(items, null, 2), 'utf-8');
+}
 
+function findItem(id) {
+  const items = loadInventory();
+  const item = items.find(i => i.id === id);
+  return { items, item };
+}
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// ---------- Express + middleware ----------
 const app = express();
-//маршрути
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// віддавати RegisterForm.html і SearchForm.html
+app.use(express.static(__dirname));
+
+// multer для фото
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, PHOTOS_DIR),
+  filename: (req, file, cb) => cb(null, generateId() + path.extname(file.originalname) || '.jpg')
+});
+const upload = multer({ storage });
+
+// Swagger (пізніше додаси swagger.json, але цей код хай буде)
+let swaggerDoc = {};
+try {
+  swaggerDoc = require('./swagger.json');
+} catch (_) {
+  swaggerDoc = { openapi: '3.0.0', info: { title: 'Inventory', version: '1.0.0' }, paths: {} };
+}
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
+
+// ----------  POST /register ----------
+app.post('/register', upload.single('photo'), (req, res) => {
+  const { inventory_name, description } = req.body;
+
+  if (!inventory_name || inventory_name.trim() === '') {
+    return res.status(400).json({ error: 'inventory_name is required' });
+  }
+
+  const items = loadInventory();
+  const id = generateId();
+
+  const item = {
+    id,
+    inventory_name,
+    description: description || '',
+    photo: req.file ? req.file.filename : null
+  };
+
+  items.push(item);
+  saveInventory(items);
+
+  const hostUrl = `${req.protocol}://${req.get('host')}`;
+  const photoUrl = item.photo ? `${hostUrl}/inventory/${id}/photo` : null;
+
+  res.status(201).json({
+    id,
+    inventory_name: item.inventory_name,
+    description: item.description,
+    photo: photoUrl
+  });
+});
+
+// інші методи на /register → 405
+app.all('/register', (req, res, next) => {
+  if (req.method === 'POST') return next();
+  res.status(405).json({ error: 'Method not allowed' });
+});
+
+// (інші ендпоінти додамо пізніше)
+
+// 404 за замовчуванням
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+// ---------- HTTP-сервер ----------
 const server = http.createServer(app);
+
 server.listen(port, host, () => {
   console.log(`Server running at http://${host}:${port}/`);
+  console.log(`Cache directory: ${CACHE_DIR}`);
 });
