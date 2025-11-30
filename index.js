@@ -115,7 +115,7 @@ app.all('/register', (req, res, next) => {
 });
 
 
-// ---------- GET /inventory ----------
+// GET /inventory 
 app.get('/inventory', (req, res) => {
   const items = loadInventory();
   const hostUrl = `${req.protocol}://${req.get('host')}`;
@@ -133,6 +133,74 @@ app.get('/inventory', (req, res) => {
 // інші методи на /inventory → 405
 app.all('/inventory', (req, res, next) => {
   if (req.method === 'GET') return next();
+  res.status(405).json({ error: 'Method not allowed' });
+});
+
+
+//  GET /inventory/:id 
+app.get('/inventory/:id', (req, res) => {
+  const { id } = req.params;
+  const { item } = findItem(id);
+
+  if (!item) {
+    return res.status(404).json({ error: 'Item not found' });
+  }
+
+  const hostUrl = `${req.protocol}://${req.get('host')}`;
+  const photoUrl = item.photo ? `${hostUrl}/inventory/${id}/photo` : null;
+
+  res.status(200).json({
+    id: item.id,
+    inventory_name: item.inventory_name,
+    description: item.description,
+    photo: photoUrl
+  });
+});
+
+//  PUT /inventory/:id 
+app.put('/inventory/:id', (req, res) => {
+  const { id } = req.params;
+  const { items, item } = findItem(id);
+
+  if (!item) {
+    return res.status(404).json({ error: 'Item not found' });
+  }
+
+  const { inventory_name, description } = req.body;
+
+  if (inventory_name !== undefined) item.inventory_name = inventory_name;
+  if (description !== undefined) item.description = description;
+
+  saveInventory(items);
+  res.status(200).json(item);
+});
+
+//  DELETE /inventory/:id 
+app.delete('/inventory/:id', (req, res) => {
+  const { id } = req.params;
+  const items = loadInventory();
+  const index = items.findIndex(i => i.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({ error: 'Item not found' });
+  }
+
+  const [removed] = items.splice(index, 1);
+  saveInventory(items);
+
+  if (removed.photo) {
+    const photoPath = path.join(PHOTOS_DIR, removed.photo);
+    if (fs.existsSync(photoPath)) {
+      fs.unlinkSync(photoPath);
+    }
+  }
+
+  res.status(200).json({ message: 'Item deleted' });
+});
+
+// інші методи на /inventory/:id → 405
+app.all('/inventory/:id', (req, res, next) => {
+  if (['GET', 'PUT', 'DELETE'].includes(req.method)) return next();
   res.status(405).json({ error: 'Method not allowed' });
 });
 
